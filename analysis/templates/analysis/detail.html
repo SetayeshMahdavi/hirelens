@@ -1,0 +1,83 @@
+{% extends "analysis/base.html" %}
+{% block title %}{{ analysis.title }} · HireLens{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'home' %}">← New analysis</a>
+<h1 class="page-title">{{ analysis.title }}</h1>
+
+<section class="card score-card">
+  <div class="score-ring" style="--p: {{ r.score }}">
+    <div><strong>{{ r.score }}%</strong><span>match</span></div>
+  </div>
+  <div>
+    <h2>{{ r.verdict }}</h2>
+    <div class="meters">
+      <div><span>Skill coverage</span><div class="bar"><i style="width:{{ r.skill_coverage }}%"></i></div><b>{{ r.skill_coverage }}%</b></div>
+      <div><span>Semantic similarity</span><div class="bar"><i style="width:{{ r.semantic_similarity }}%"></i></div><b>{{ r.semantic_similarity }}%</b></div>
+      <div><span>Keyword overlap</span><div class="bar"><i style="width:{{ r.keyword_overlap }}%"></i></div><b>{{ r.keyword_overlap }}%</b></div>
+    </div>
+    <p class="muted">Indexed {{ r.chunk_counts.resume }} resume chunks and {{ r.chunk_counts.job }} job chunks for retrieval.</p>
+  </div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Matched skills</h2>
+    <div class="chips">{% for s in r.matched_skills %}<span class="chip ok">{{ s }}</span>{% empty %}<p class="muted">None detected yet.</p>{% endfor %}</div>
+    <h2>Missing skills</h2>
+    <div class="chips">{% for s in r.missing_skills %}<span class="chip miss">{{ s }}</span>{% empty %}<p class="muted">No gaps detected. 🎉</p>{% endfor %}</div>
+    {% if r.extra_skills %}<h2>Bonus skills</h2>
+    <div class="chips">{% for s in r.extra_skills %}<span class="chip">{{ s }}</span>{% endfor %}</div>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Evidence from your resume</h2>
+    {% for e in r.evidence %}
+      <blockquote><b>{{ e.skill }}</b> — “{{ e.quote }}”</blockquote>
+    {% empty %}<p class="muted">No supporting passages retrieved.</p>{% endfor %}
+  </section>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>How to improve</h2>
+    <ul class="list">{% for tip in r.suggestions %}<li>{{ tip }}</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2>Likely interview questions</h2>
+    <ol class="list">{% for q in r.interview_questions %}<li>{{ q }}</li>{% endfor %}</ol>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Ask the documents</h2>
+  <p class="muted">Answers are retrieved from your resume and the job ad, with citations.</p>
+  <div class="ask-row">
+    <input id="question" type="text" placeholder="e.g. Which required skills am I missing?">
+    <button class="btn primary" id="ask-btn" type="button">Ask</button>
+  </div>
+  <div id="answer" class="answer" hidden></div>
+</section>
+
+<script>
+const btn = document.getElementById('ask-btn');
+const input = document.getElementById('question');
+const box = document.getElementById('answer');
+async function ask() {
+  const question = input.value.trim();
+  if (!question) return;
+  btn.disabled = true; box.hidden = false; box.textContent = 'Retrieving…';
+  try {
+    const res = await fetch("{% url 'ask' analysis.pk %}", {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+      body: JSON.stringify({question})
+    });
+    const data = await res.json();
+    box.textContent = data.answer || data.error || 'Something went wrong.';
+  } catch (e) { box.textContent = 'Request failed. Please try again.'; }
+  btn.disabled = false;
+}
+btn.addEventListener('click', ask);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+</script>
+{% endblock %}

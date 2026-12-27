@@ -1,0 +1,66 @@
+{% extends "analysis/base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>How well does your resume match the job?</h1>
+  <p>Upload or paste a resume and a job description. HireLens retrieves the most
+     relevant passages, scores the match, shows the evidence, and tells you
+     exactly what to improve — then answers your questions from the documents.</p>
+</section>
+
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+<form class="card" method="post" action="{% url 'create_analysis' %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  <label class="field">
+    <span>Analysis title</span>
+    <input type="text" name="title" placeholder="e.g. Junior Django Developer — Acme">
+  </label>
+  <div class="grid2">
+    <div>
+      <label class="field"><span>Your resume (PDF/TXT)</span>
+        <input type="file" name="resume_file" accept=".pdf,.txt,.md"></label>
+      <label class="field"><span>…or paste resume text</span>
+        <textarea id="resume_text" name="resume_text" rows="12" placeholder="Paste your resume here"></textarea></label>
+    </div>
+    <div>
+      <label class="field"><span>Job description (PDF/TXT)</span>
+        <input type="file" name="job_file" accept=".pdf,.txt,.md"></label>
+      <label class="field"><span>…or paste the job ad</span>
+        <textarea id="job_text" name="job_text" rows="12" placeholder="Paste the job description here"></textarea></label>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" type="submit">Analyze match</button>
+    <button class="btn ghost" type="button" id="sample">Load sample data</button>
+  </div>
+</form>
+
+{% if recent %}
+<section class="card">
+  <h2>Recent analyses</h2>
+  <ul class="recent">
+    {% for a in recent %}
+    <li><a href="{% url 'analysis_detail' a.pk %}">{{ a.title }}</a>
+        <span class="pill">{{ a.result.score }}% match</span>
+        <time>{{ a.created_at|date:"Y-m-d H:i" }}</time></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<script>
+document.getElementById('sample').addEventListener('click', () => {
+  document.getElementById('resume_text').value =
+`Junior Python and Django developer based in Tehran. Built a Django blog with
+authentication and comments, a Blog REST API with Django REST Framework, and a
+Flask CRM. Skills: Python, Django, DRF, Flask, SQL, SQLite, HTML, CSS, Git,
+GitHub, Postman and manual API testing. Business Administration student with
+upper-intermediate English. Looking for a junior backend role or internship.`;
+  document.getElementById('job_text').value =
+`We are hiring a Junior Backend Developer. You will build REST APIs with Python
+and Django REST Framework, write SQL queries against PostgreSQL, and ship code
+with Git and Docker. Experience with testing, Redis and Celery is a plus.
+Strong communication and English are required. Remote friendly.`;
+});
+</script>
+{% endblock %}

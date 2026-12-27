@@ -1,0 +1,18 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HireLens{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'analysis/style.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}"><span class="lens"></span>HireLens</a>
+    <span class="tagline">See your resume through the job's eyes</span>
+  </header>
+  <main class="wrap">{% block content %}{% endblock %}</main>
+  <footer class="wrap foot">Local-first RAG · works without an API key</footer>
+</body>
+</html>
